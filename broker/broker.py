@@ -21,6 +21,14 @@ def handle_sub(sock, args):
     print(subs)
 
 
+def handle_unsub(sock, args):
+    with subsLock:
+        if args[0] in subs:
+            subs[args[0]].discard(sock)
+    sock.send(b"UNSUBACK")
+    print(subs)
+
+
 def handle_con(sock, args):
     if len(args) != 2:
         sock.send(b"ERROR CONNECT")
@@ -60,6 +68,8 @@ def handle_sock(sock):
                 handle_pub(sock, command[1:])
             case "SUBSCRIBE":
                 handle_sub(sock, command[1:])
+            case "UNSUBSCRIBE":
+                handle_unsub(sock, command[1:])
             case "DISCONNECT":
                 break
             case _:

@@ -16,6 +16,12 @@ CONNECT username password
 SUBSCRIBE topic
 ```
 
+### Unsubscribe
+
+```bash
+UNSUBSCRIBE topic
+```
+
 ### Publish
 
 ```bash
