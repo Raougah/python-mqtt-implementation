@@ -25,5 +25,5 @@ PUBLISH topic payload
 ### Disconnect
 
 ```bash
-DISCONNECT username password
+DISCONNECT
 ```

@@ -36,7 +36,7 @@ def handle_pub(sock, args):
     pass
 
 
-def handle_con(sock):
+def handle_sock(sock):
     msgServ = sock.recv(1024)
     msgServ = msgServ.decode()
     command = msgServ.split()
@@ -53,6 +53,8 @@ def handle_con(sock):
         msgServ = sock.recv(1024)
         msgServ = msgServ.decode()
         command = msgServ.split()
+        if len(command) == 0:
+            continue
         match command[0]:
             case "PUBLISH":
                 handle_pub(sock, command[1:])
@@ -75,7 +77,7 @@ Sock_serv.listen()
 print("Broker started")
 while True:
     Sock_client, add_client = Sock_serv.accept()
-    t = threading.Thread(target=handle_con, args=(Sock_client,), daemon=True)
+    t = threading.Thread(target=handle_sock, args=(Sock_client,), daemon=True)
     t.start()
 
 
