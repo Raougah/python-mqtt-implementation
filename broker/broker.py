@@ -14,14 +14,14 @@ with open("users.txt", "r", encoding="utf-8") as f:
         users[key] = value
 
 
-def handle_sub(sock, args):
+def handle_sub(sock, address, args):
     with subsLock:
         subs.setdefault(args[0], set()).add(sock)
     sock.send(b"SUBACK")
     print(subs)
 
 
-def handle_unsub(sock, args):
+def handle_unsub(sock, address, args):
     with subsLock:
         if args[0] in subs:
             subs[args[0]].discard(sock)
@@ -29,22 +29,24 @@ def handle_unsub(sock, args):
     print(subs)
 
 
-def handle_con(sock, args):
+def handle_con(sock, address, args):
+    print(f"Connection request from {address}")
     if len(args) != 2:
         sock.send(b"ERROR CONNECT")
         return False
     if users[args[0]] != args[1]:
-        sock.send(b"ERROR WRONG PASSWORD")
+        sock.send(b"ERROR 2")
         return False
     sock.send(b"CONACK")
+    print("Connection successful")
     return True
 
 
-def handle_pub(sock, args):
+def handle_pub(sock, address, args):
     pass
 
 
-def handle_sock(sock):
+def handle_sock(sock, address):
     msgServ = sock.recv(1024)
     msgServ = msgServ.decode()
     command = msgServ.split()
@@ -53,9 +55,10 @@ def handle_sock(sock):
         sock.close()
         return
     else:
-        isConnected = handle_con(sock, command[1:])
+        isConnected = handle_con(sock, address, command[1:])
         if not isConnected:
             sock.close()
+            print("Connection failed")
             return
     while True:
         msgServ = sock.recv(1024)
@@ -65,15 +68,15 @@ def handle_sock(sock):
             continue
         match command[0]:
             case "PUBLISH":
-                handle_pub(sock, command[1:])
+                handle_pub(sock, address, command[1:])
             case "SUBSCRIBE":
-                handle_sub(sock, command[1:])
+                handle_sub(sock, address, command[1:])
             case "UNSUBSCRIBE":
-                handle_unsub(sock, command[1:])
+                handle_unsub(sock, address, command[1:])
             case "DISCONNECT":
                 break
             case _:
-                sock.send(b"ERROR")
+                sock.send(b"ERROR 1")
     sock.close()
     return
 
@@ -87,7 +90,9 @@ Sock_serv.listen()
 print("Broker started")
 while True:
     Sock_client, add_client = Sock_serv.accept()
-    t = threading.Thread(target=handle_sock, args=(Sock_client,), daemon=True)
+    t = threading.Thread(
+        target=handle_sock, args=(Sock_client, add_client), daemon=True
+    )
     t.start()
 
 
