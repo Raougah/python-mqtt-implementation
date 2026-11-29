@@ -34,6 +34,9 @@ def handle_con(sock, address, args):
     if len(args) != 2:
         sock.send(b"ERROR CONNECT")
         return False
+    if args[0] not in users:
+        sock.send(b"ERROR 2")
+        return False
     if users[args[0]] != args[1]:
         sock.send(b"ERROR 2")
         return False
