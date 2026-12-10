@@ -18,7 +18,6 @@ def handle_sub(sock, address, args):
     with subsLock:
         subs.setdefault(args[0], set()).add(sock)
     sock.send(b"SUBACK")
-    print(subs)
 
 
 def handle_unsub(sock, address, args):
@@ -26,13 +25,12 @@ def handle_unsub(sock, address, args):
         if args[0] in subs:
             subs[args[0]].discard(sock)
     sock.send(b"UNSUBACK")
-    print(subs)
 
 
 def handle_con(sock, address, args):
     print(f"Connection request from {address}")
     if len(args) != 2:
-        sock.send(b"ERROR CONNECT")
+        sock.send(b"ERROR 1")
         return False
     if args[0] not in users:
         sock.send(b"ERROR 2")
@@ -46,13 +44,32 @@ def handle_con(sock, address, args):
 
 
 def handle_pub(sock, address, args):
-    pass
+    if len(args) < 2:
+        sock.send(b"ERROR 1")
+        return
+
+    topic = args[0]
+    payload = " ".join(args[1:])
+    message = f"PUBLISH {topic} {payload}".encode("utf-8")
+
+    with subsLock:
+        subscribers = list(subs.get(topic, set()))
+
+    for client_sock in subscribers:
+        try:
+            client_sock.send(message)
+        except OSError:
+            with subsLock:
+                if topic in subs:
+                    subs[topic].discard(client_sock)
+
+    sock.send(b"PUBACK")
 
 
 def handle_sock(sock, address):
     msgServ = sock.recv(1024)
     msgServ = msgServ.decode()
-    command = msgServ.split()
+    command = msgServ.split(" ", 2)
     if command[0] != "CONNECT":
         sock.send(b"You need to connect first before publishing or subscribing")
         sock.close()
@@ -77,6 +94,9 @@ def handle_sock(sock, address):
             case "UNSUBSCRIBE":
                 handle_unsub(sock, address, command[1:])
             case "DISCONNECT":
+                with subsLock:
+                    for topic_subs in subs.values():
+                        topic_subs.discard(sock)
                 break
             case _:
                 sock.send(b"ERROR 1")
@@ -91,12 +111,14 @@ Sock_serv.bind(("127.0.0.1", 1883))
 
 Sock_serv.listen()
 print("Broker started")
-while True:
-    Sock_client, add_client = Sock_serv.accept()
-    t = threading.Thread(
-        target=handle_sock, args=(Sock_client, add_client), daemon=True
-    )
-    t.start()
-
+try:
+    while True:
+        Sock_client, add_client = Sock_serv.accept()
+        t = threading.Thread(
+            target=handle_sock, args=(Sock_client, add_client), daemon=True
+        )
+        t.start()
+except KeyboardInterrupt:
+    print("broker down")
 
 Sock_serv.close()

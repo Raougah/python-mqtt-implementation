@@ -1,5 +1,13 @@
 # MQTT Implementation
 
+## How to use
+
+```bash
+python pub.py username pasword topic
+
+python sub.py username password topic1 topic2 ...
+```
+
 ## Command
 
 ### Connect
