@@ -8,6 +8,8 @@ python pub.py username pasword topic
 python sub.py username password topic1 topic2 ...
 ```
 
+le fichier **./broker/users.txt** contient la pair user:mdp
+
 ## Command
 
 ### Connect
